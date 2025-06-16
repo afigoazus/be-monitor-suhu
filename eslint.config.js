@@ -4,6 +4,9 @@ import globals from "globals";
 
 export default defineConfig([
   {
+    rules: {
+      "no-console": "error",
+    },
     files: ["**/*.{js,mjs,cjs}"],
     ignores: ["tests/**"],
     plugins: { js },

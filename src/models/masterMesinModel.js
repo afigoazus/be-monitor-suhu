@@ -36,16 +36,16 @@ export const editMasterMesin = async ({
   nama_mesin,
   suhu_maksimal,
 }) => {
-  const [mesinId] = await db("master_mesin")
+  await db("master_mesin")
     .where({ id })
     .update({ kode_mesin, nama_mesin, suhu_maksimal });
-  return db("master_mesin").where({ id: mesinId }).first();
+  return db("master_mesin").where({ id }).first();
 };
 
 /**
  * Delete existing mesin
  **/
-export const removeMasterMesin = async ({ id }) => {
-  const [mesinId] = await db("master_mesin").where({ id }).delete();
-  return db("master_mesin").where({ id: mesinId }).first();
+export const removeMasterMesin = async (id) => {
+  await db("master_mesin").where({ id }).delete();
+  return db("master_mesin").where({ id }).first();
 };

@@ -8,7 +8,7 @@ export const up = async function (knex) {
     return await knex.schema.createTable("monitor_suhu", (table) => {
       table.bigIncrements("id").primary();
       table
-        .bigInteger("kode_mesin")
+        .bigInteger("id_mesin")
         .unsigned()
         .notNullable()
         .references("id")
@@ -16,8 +16,8 @@ export const up = async function (knex) {
         .onDelete("CASCADE")
         .index();
 
-      table.date("tanggal_input").notNullable();
-      table.time("waktu_input").notNullable();
+      table.datetime("tanggal_input").notNullable();
+      // table.time("waktu_input").notNullable();
       table.float("keterangan_suhu", 10, 2).notNullable();
 
       // table

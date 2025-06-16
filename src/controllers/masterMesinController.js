@@ -3,6 +3,7 @@ import {
   editMasterMesin,
   getAllMasterMesin,
   getMasterMesinById,
+  removeMasterMesin,
 } from "../models/masterMesinModel.js";
 import {
   addMasterMesinSchema,
@@ -29,6 +30,7 @@ export const fetchAllMasterMesin = async (req, res) => {
       master_mesin: masterMesin,
     });
   } catch (error) {
+    console.error(error.message);
     return res.status(500).json({
       status: status.GAGAL,
       message: `Terjadi kesalahan pada server: ${error.message}`,
@@ -40,13 +42,13 @@ export const fetchAllMasterMesin = async (req, res) => {
 export const fetchMasterMesinById = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log(req.params.id);
+    // console.log(req.params.id);
     const masterMesin = await getMasterMesinById(id);
-    console.log(masterMesin);
+    // console.log(masterMesin);
     if (!masterMesin) {
       return res.status(404).json({
-        status: status.SUKSES,
-        message: "Data Mesin berhasil tidak ditemukan",
+        status: status.NOT_FOUND,
+        message: "Data Mesin tidak ditemukan",
         datetime: datetime(),
       });
     }
@@ -58,6 +60,7 @@ export const fetchMasterMesinById = async (req, res) => {
       master_mesin: masterMesin,
     });
   } catch (error) {
+    console.error(error.message);
     return res.status(500).json({
       status: status.GAGAL,
       message: `Terjadi kesalahan pada server: ${error.message}`,
@@ -84,7 +87,7 @@ export const createMasterMesin = async (req, res) => {
 
     const { kode_mesin, nama_mesin, suhu_maksimal } = validation.data;
 
-    const mesin = await addMasterMesin({
+    const masterMesin = await addMasterMesin({
       kode_mesin,
       nama_mesin,
       suhu_maksimal,
@@ -94,9 +97,10 @@ export const createMasterMesin = async (req, res) => {
       status: status.SUKSES,
       message: "Data master mesin berhasil dibuat",
       datetime: datetime(),
-      mesin,
+      master_mesin: masterMesin,
     });
   } catch (error) {
+    console.error(error.message);
     return res.status(500).json({
       status: status.GAGAL,
       message: `Terjadi kesalahan pada server: ${error.message}`,
@@ -124,12 +128,16 @@ export const updateMasterMesin = async (req, res) => {
 
     const { kode_mesin, nama_mesin, suhu_maksimal } = validation.data;
 
+    // console.log(kode_mesin, nama_mesin, suhu_maksimal);
+
     const masterMesin = await editMasterMesin({
       id,
       kode_mesin,
       nama_mesin,
       suhu_maksimal,
     });
+
+    console.log(masterMesin);
 
     return res.status(200).json({
       status: status.SUKSES,
@@ -138,6 +146,7 @@ export const updateMasterMesin = async (req, res) => {
       master_mesin: masterMesin,
     });
   } catch (error) {
+    console.error(error.message);
     return res.status(500).json({
       status: status.GAGAL,
       message: `Terjadi kesalahan pada server: ${error.message}`,
@@ -150,8 +159,25 @@ export const destroyMasterMesin = async (req, res) => {
   try {
     const { id } = req.params;
 
-    return res.status(200).json({ id });
+    const existing = await getMasterMesinById(id);
+    if (!existing) {
+      return res.status(404).json({
+        status: status.SUKSES,
+        message: "Data Mesin tidak ditemukan",
+        datetime: datetime(),
+      });
+    }
+
+    const masterMesin = await removeMasterMesin(id);
+
+    return res.status(200).json({
+      status: status.SUKSES,
+      message: "Data master mesin berhasil diperbarui",
+      datetime: datetime(),
+      master_mesin: masterMesin,
+    });
   } catch (error) {
+    console.error(error.message);
     return res.status(500).json({
       status: status.GAGAL,
       message: `Terjadi kesalahan pada server: ${error.message}`,

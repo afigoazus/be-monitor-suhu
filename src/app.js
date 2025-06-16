@@ -7,6 +7,7 @@ import { setResponseHeader } from "./middleware/set-headers.js";
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import masterMesinRoutes from "./routes/masterMesinRoutes.js";
+import monitorSuhuRouter from "./routes/monitorSuhuRoutes.js";
 
 const app = express();
 
@@ -46,5 +47,6 @@ app.get("/", [setResponseHeader], (req, res) => {
 app.use("/api/user", userRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/master-mesin", masterMesinRoutes);
+app.use("/api/monitor-suhu", monitorSuhuRouter);
 
 export default app;
