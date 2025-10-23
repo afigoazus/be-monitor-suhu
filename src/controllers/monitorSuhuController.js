@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import {
   addMonitorSuhu,
+  countAllMonitorSuhu,
   editMonitorSuhu,
   getAllMonitorSuhu,
   getMonitorSuhuById,
@@ -13,21 +14,64 @@ import { formatMariaDBDatetime } from "../utils/formatDate.js";
 
 export const fetchAllMonitorSuhu = async (req, res) => {
   try {
-    const monitorSuhu = await getAllMonitorSuhu();
+    const {
+      page = 1,
+      limit = 10,
+      search = "",
+      startDate = "",
+      endDate = "",
+    } = req.query;
+
+    const pageNumber = parseInt(page, 10) || 1;
+    const limitNumber = parseInt(limit, 10) || 10;
+
+    const offset = (pageNumber - 1) * limitNumber;
+
+    const filterOptions = { search, startDate, endDate };
+
+    const dataOptions = {
+      page: pageNumber,
+      limit: limitNumber,
+      offset: offset,
+      ...filterOptions,
+    };
+
+    const [monitorSuhu, totalItems] = await Promise.all([
+      getAllMonitorSuhu(dataOptions),
+      countAllMonitorSuhu(filterOptions),
+    ]);
+
+    const totalPages = Math.ceil(totalItems / limitNumber);
+
+    // const monitorSuhu = await getAllMonitorSuhu();
 
     if (monitorSuhu.length === 0) {
       return res.status(404).json({
         status: status.NOT_FOUND,
         message: "Data monitor kosong",
         datetime: datetime(),
+        monitorSuhu: [],
+        meta: {
+          totalItems: 0,
+          totalPages: 0,
+          currentPage: pageNumber,
+          pageSize: limitNumber,
+        },
       });
     }
 
     return res.status(200).json({
       status: status.SUKSES,
-      message: "Data User berhasil di dapatkan",
+      message: "Data Monitor Suhu berhasil di dapatkan",
       datetime: datetime(),
       monitor_suhu: monitorSuhu,
+      meta: {
+        totalItems: totalItems,
+        totalPages: totalPages,
+        currentPage: pageNumber,
+        pageSize: limitNumber,
+        searchQuery: filterOptions,
+      },
     });
   } catch (error) {
     return res.status(500).json({
@@ -151,23 +195,23 @@ export const updateMonitorSuhu = async (req, res) => {
 export const destroyMonitorSuhu = async (req, res) => {
   try {
     const { id } = req.params;
+    const numericId = parseInt(id, 10);
 
     const existing = await getMonitorSuhuById(id);
     if (!existing) {
       return res.status(404).json({
-        status: status.SUKSES,
-        message: "Data Mesin tidak ditemukan",
+        status: status.NOT_FOUND,
+        message: "Data monitor suhu tidak ditemukan",
         datetime: datetime(),
       });
     }
 
-    const monitorSuhu = await removeMonitorSuhu(id);
+    await removeMonitorSuhu({ id: numericId });
 
     return res.status(200).json({
       status: status.SUKSES,
       message: "Data monitor suhu berhasil diperbarui",
       datetime: datetime(),
-      monitor_suhu: monitorSuhu,
     });
   } catch (error) {
     return res.status(500).json({
@@ -244,7 +288,7 @@ export const importDataFromExcel = async (req, res) => {
             row: rowNumber,
             field: err.path[0],
             message: err.message,
-          })),
+          }))
         );
         return;
       }

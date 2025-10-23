@@ -2,9 +2,98 @@ import { db } from "../core/config/knex.js";
 import { formatMariaDBDatetime } from "../utils/formatDate.js";
 
 /**
+ * Search Filter Helper
+ */
+const applySearchFilters = (queryBuilder, search) => {
+  if (search) {
+    queryBuilder.where("master_mesin.kode_mesin", "LIKE", `%${search}%`);
+  }
+};
+
+/**
+ * Date Filter Helper
+ */
+export const applyDateFilters = (queryBuilder, startDate, endDate) => {
+  if (startDate) {
+    queryBuilder.where("monitor_suhu.tanggal_input", ">=", new Date(startDate));
+  }
+
+  if (endDate) {
+    const endOfDay = new Date(endDate);
+    endOfDay.setHours(23, 59, 59, 999);
+    queryBuilder.where("monitor_suhu.tanggal_input", "<=", endOfDay);
+  }
+};
+
+export const countAllMonitorSuhu = async ({
+  search = "",
+  startDate = "",
+  endDate = "",
+}) => {
+  const baseQuery = db("monitor_suhu").join(
+    "master_mesin",
+    "monitor_suhu.id_mesin",
+    "=",
+    "master_mesin.id"
+  );
+
+  applySearchFilters(baseQuery, search);
+  applyDateFilters(baseQuery, startDate, endDate);
+
+  const result = await baseQuery.count("monitor_suhu.id as total").first();
+
+  return parseInt(result.total);
+};
+
+/**
  * Get all master mesin
  **/
-export const getAllMonitorSuhu = async () =>
+export const getAllMonitorSuhu = async ({
+  page = 1,
+  limit = 10,
+  offset = 0,
+  search = "",
+  startDate = "",
+  endDate = "",
+}) => {
+  const baseQuery = db("monitor_suhu").join(
+    "master_mesin",
+    "monitor_suhu.id_mesin",
+    "=",
+    "master_mesin.id"
+  );
+
+  applySearchFilters(baseQuery, search);
+  applyDateFilters(baseQuery, startDate, endDate);
+
+  const data = await baseQuery
+    .select(
+      "monitor_suhu.id",
+      "monitor_suhu.id_mesin",
+      "monitor_suhu.tanggal_input",
+      "master_mesin.kode_mesin",
+      "monitor_suhu.keterangan_suhu"
+    )
+    .orderBy("monitor_suhu.tanggal_input", "asc")
+    .limit(limit)
+    .offset(offset);
+
+  return data;
+};
+// db("monitor_suhu")
+//   .join("master_mesin", "monitor_suhu.id_mesin", "=", "master_mesin.id")
+//   .select(
+//     "monitor_suhu.id",
+//     "monitor_suhu.id_mesin",
+//     "monitor_suhu.tanggal_input",
+//     "master_mesin.kode_mesin",
+//     "monitor_suhu.keterangan_suhu"
+//   );
+
+/**
+ * Get mesin by ID
+ **/
+export const getMonitorSuhuById = async (id) =>
   db("monitor_suhu")
     .join("master_mesin", "monitor_suhu.id_mesin", "=", "master_mesin.id")
     .select(
@@ -12,14 +101,11 @@ export const getAllMonitorSuhu = async () =>
       "monitor_suhu.id_mesin",
       "monitor_suhu.tanggal_input",
       "master_mesin.kode_mesin",
-      "monitor_suhu.keterangan_suhu",
-    );
-
-/**
- * Get mesin by ID
- **/
-export const getMonitorSuhuById = async (id) =>
-  db("monitor_suhu").where({ id }).first();
+      "monitor_suhu.keterangan_suhu"
+    )
+    .where({ "monitor_suhu.id": id })
+    .first();
+// db("monitor_suhu").where({ id }).first();
 
 /**
  * Create new mesin
@@ -43,7 +129,7 @@ export const addMonitorSuhu = async ({
       "monitor_suhu.id_mesin",
       "monitor_suhu.tanggal_input",
       "master_mesin.kode_mesin",
-      "monitor_suhu.keterangan_suhu",
+      "monitor_suhu.keterangan_suhu"
     )
     .where({ "monitor_suhu.id": id })
     .first();
@@ -72,7 +158,7 @@ export const editMonitorSuhu = async ({
       "monitor_suhu.id_mesin",
       "monitor_suhu.tanggal_input",
       "master_mesin.kode_mesin",
-      "monitor_suhu.keterangan_suhu",
+      "monitor_suhu.keterangan_suhu"
     )
     .where({ "monitor_suhu.id": id })
     .first();
@@ -83,5 +169,5 @@ export const editMonitorSuhu = async ({
  **/
 export const removeMonitorSuhu = async ({ id }) => {
   await db("monitor_suhu").where({ id }).delete();
-  return db("monitor_suhu").where({ id }).first();
+  // return db("monitor_suhu").where({ id }).first();
 };
